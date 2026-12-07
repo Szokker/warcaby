@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Warcaby Bohaterów</title>
-<meta name="claude:search" content="Rozbudowane warcaby na planszy 12×12 z 30 pionkami na stronę, bohaterami o specjalnych mocach, którzy zdobywają poziomy za zbijanie, oraz augmentami do wyboru w stylu ARAM Mayhem. Gra z komputerem, we dwóch lub 2 na 2 na jednym urządzeniu albo online peer-to-peer przez kod pokoju. Drewniana plansza, pionki w czterech kolorach, animowane moce. Inne nazwy: checkers, draughts.">
+<meta name="claude:search" content="Rozbudowane warcaby na planszy 12×12 z 30 pionkami na stronę, bohaterami o specjalnych mocach, którzy zdobywają poziomy za zbijanie, oraz augmentami do wyboru w stylu ARAM Mayhem. Gra z komputerem, we dwóch lub 2 na 2 na jednym urządzeniu albo online przez kod pokoju. Drewniana plansza, pionki w czterech kolorach, animowane moce. Inne nazwy: checkers, draughts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -139,16 +139,16 @@ label{display:grid;gap:5px;font-size:14px;color:var(--soft);flex:1 1 150px}
     <div class="row" style="flex-basis:100%"><button class="btn main" id="new">Nowa gra / menu</button><button class="btn" id="undo">Cofnij ruch</button></div>
   </div>
   <div class="card" id="online">
-    <h2>Online (peer-to-peer)</h2>
+    <h2>Online</h2>
     <div id="onOut" class="row">
       <label>Twój nick<input id="nick" maxlength="16" autocomplete="off"></label>
       <button class="btn main" id="create">Utwórz pokój</button>
-      <label>Kod pokoju<input id="code" maxlength="5" autocomplete="off" style="text-transform:uppercase"></label>
+      <label>Kod pokoju<input id="code" maxlength="6" autocomplete="off" style="text-transform:uppercase"></label>
       <button class="btn" id="join">Dołącz</button>
     </div>
     <div id="onIn" hidden>
       <div class="row" style="justify-content:space-between;align-items:center"><div>Kod pokoju: <span class="code" id="rcode"></span></div><button class="btn" id="copy">Kopiuj kod</button></div>
-      <p class="sub" id="hostNote">Gospodarz: nie zamykaj tej karty w trakcie gry. Jeśli wyjdziesz z przeglądarki, po powrocie pokój sam się odnowi.</p>
+      <p class="sub" id="hostNote">Gospodarz: nie zamykaj tej karty w trakcie gry, bo to ona prowadzi rozgrywkę.</p>
       <div id="seats" style="margin:10px 0"></div>
       <div class="row" id="hostBtns"><button class="btn main" id="start1">Start 1 na 1</button><button class="btn main" id="start2">Start 2 na 2</button></div>
       <div class="row" style="margin-top:10px"><button class="btn" id="leave">Wyjdź z pokoju</button></div>
@@ -557,50 +557,65 @@ $('menu').addEventListener('click',e=>{const b=e.target.closest('.aug.mode');if(
   curMode=m;$('menu').hidden=true;localNew()});
 $('undo').addEventListener('click',()=>{if(busy||!hist.length||online())return;G=hist.pop();while(hist.length&&G.players[G.cur].ai)G=hist.pop();sel=null;modalOn=false;$('modal').hidden=true;render();afterState()});
 
-/* ---------- online (PeerJS) ---------- */
-const PREFIX='warcaby-bohaterow-';
-let peer=null,hostConn=null,isHosting=false,HS=null;
+/* ---------- online (MQTT przez publiczny broker) ---------- */
+const TOPIC='warcaby-bohaterow/v2/';
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+let mq=null,isHosting=false,HS=null,rcode='',joinTimer=null;
 const onmsg=t=>$('onmsg').textContent=t;
-function loadPeer(){
-  if(window.Peer)return Promise.resolve();
-  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+function loadMqtt(){
+  if(window.mqtt)return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
 }
 function nick(){const n=($('nick').value||'').trim().slice(0,16)||'Gracz';try{localStorage.setItem('wb-nick',n)}catch(e){}return n}
 try{$('nick').value=localStorage.getItem('wb-nick')||''}catch(e){}
-const failMsg='Nie udało się połączyć. Online działa, gdy gra jest otwarta z własnego hostingu (np. GitHub Pages), a nie w podglądzie.';
-async function startPeer(id){
-  await loadPeer();
-  const opt={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
-  return new Promise((res,rej)=>{const p=id?new Peer(id,opt):new Peer(opt);const t=setTimeout(()=>rej({type:'timeout'}),12000);p.on('open',()=>{clearTimeout(t);res(p)});p.on('error',err=>{clearTimeout(t);rej(err)})});
+const failMsg='Nie udało się połączyć z serwerem gry. Online działa, gdy gra jest otwarta z własnego hostingu (np. GitHub Pages), a nie w podglądzie na claude.ai. Sprawdź też internet.';
+async function brokerConnect(will){
+  await loadMqtt();
+  for(const url of BROKERS){
+    try{
+      const c=await new Promise((res,rej)=>{
+        const cl=window.mqtt.connect(url,{clientId:'wb_'+CID+'_'+Math.random().toString(36).slice(2,6),clean:true,connectTimeout:7000,reconnectPeriod:2000,will});
+        const t=setTimeout(()=>{cl.end(true);rej()},8000);
+        cl.once('connect',()=>{clearTimeout(t);res(cl)});
+        cl.once('error',()=>{clearTimeout(t);cl.end(true);rej()});
+      });
+      c.on('offline',()=>onmsg('Utracono połączenie, łączę ponownie…'));
+      c.on('connect',()=>onmsg(''));
+      return c;
+    }catch(e){}
+  }
+  throw new Error('no broker');
 }
-function netSend(m){if(isHosting)hostHandle({cid:CID,send:onNet},m);else if(hostConn&&hostConn.open)hostConn.send(m);else onmsg('Brak połączenia z pokojem.')}
+const pub=(topic,obj)=>mq&&mq.publish(topic,JSON.stringify(obj),{qos:1});
+function netSend(m){if(isHosting)hostHandle({cid:CID,send:onNet},m);else if(mq)pub(TOPIC+rcode+'/host',{from:CID,m});else onmsg('Brak połączenia z pokojem.')}
 $('create').addEventListener('click',async()=>{
   onmsg('Tworzę pokój…');
-  const code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
-  try{peer=await startPeer(PREFIX+code)}catch(e){onmsg(failMsg);return}
-  isHosting=true;HS={code,host:CID,seats:[null,null,null,null],clients:new Map(),state:null};
-  peer.on('disconnected',()=>{if(isHosting&&peer&&!peer.destroyed){onmsg('Odnawiam pokój…');try{peer.reconnect()}catch(e){}}});
-  peer.on('open',()=>onmsg(''));
-  peer.on('error',err=>{if(err.type!=='peer-unavailable')onmsg('Problem z pokojem: '+err.type+'. Odśwież stronę i utwórz pokój ponownie.')});
-  peer.on('connection',conn=>{conn.on('data',m=>hostHandle({cid:conn.cid,conn,send:o=>conn.open&&conn.send(o)},m));conn.on('close',()=>{if(conn.cid){HS.clients.delete(conn.cid);if(!HS.state)HS.seats=HS.seats.map(s=>s&&s.cid===conn.cid?null:s);hostRoom()}})});
+  const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
+  try{mq=await brokerConnect({topic:TOPIC+code+'/all',payload:JSON.stringify({to:'*',m:{t:'closed'}}),qos:1})}catch(e){onmsg(failMsg);return}
+  rcode=code;isHosting=true;HS={code,host:CID,seats:[null,null,null,null],clients:new Map(),state:null};
+  mq.subscribe(TOPIC+code+'/host',{qos:1});
+  mq.on('message',(topic,buf)=>{let d;try{d=JSON.parse(buf.toString())}catch(e){return}if(!d||!d.from||d.from===CID)return;
+    const cid=String(d.from).slice(0,20);hostHandle({cid,send:o=>pub(TOPIC+code+'/all',{to:cid,m:o})},d.m)});
   hostHandle({cid:CID,send:onNet},{t:'join',name:nick()});onmsg('');
 });
 $('join').addEventListener('click',async()=>{
-  const code=$('code').value.trim().toUpperCase();if(code.length<4)return onmsg('Wpisz 4-literowy kod pokoju.');
+  const code=$('code').value.trim().toUpperCase();if(code.length<4)return onmsg('Wpisz kod pokoju.');
   onmsg('Łączę…');
-  try{peer=await startPeer()}catch(e){onmsg(failMsg);return}
-  const to=setTimeout(()=>onmsg('Pokój istnieje, ale nie udało się połączyć. Zwykle blokuje to sieć (np. internet mobilny). Spróbujcie oboje na Wi-Fi.'),15000);
-  peer.on('error',err=>{clearTimeout(to);onmsg(err.type==='peer-unavailable'?'Nie ma pokoju z tym kodem. Sprawdź kod albo poproś gospodarza, żeby wrócił do karty z grą i spróbował jeszcze raz.':'Błąd połączenia: '+err.type)});
-  hostConn=peer.connect(PREFIX+code,{reliable:true});
-  hostConn.on('open',()=>{clearTimeout(to);onmsg('');hostConn.send({t:'hello',cid:CID});hostConn.send({t:'join',name:nick()})});
-  hostConn.on('data',onNet);
-  hostConn.on('close',()=>{onmsg('Gospodarz zamknął pokój.');leaveRoom(true)});
+  try{mq=await brokerConnect()}catch(e){onmsg(failMsg);return}
+  rcode=code;
+  mq.subscribe(TOPIC+code+'/all',{qos:1},()=>{
+    pub(TOPIC+code+'/host',{from:CID,m:{t:'join',name:nick()}});
+    clearTimeout(joinTimer);joinTimer=setTimeout(()=>{if(!room){onmsg('Nie ma pokoju z tym kodem albo gospodarz go zamknął. Sprawdź kod.');try{mq.end(true)}catch(e){}mq=null}},7000);
+  });
+  mq.on('message',(topic,buf)=>{let d;try{d=JSON.parse(buf.toString())}catch(e){return}if(!d||(d.to!==CID&&d.to!=='*'))return;
+    if(d.m&&d.m.t==='closed'){onmsg('Gospodarz zamknął pokój.');leaveRoom(true);onmsg('Gospodarz zamknął pokój.');return}
+    clearTimeout(joinTimer);onNet(d.m)});
 });
 function hostRoom(){
   const view=cid=>({t:'room',code:HS.code,isHost:cid===HS.host,started:!!HS.state,you:HS.seats.findIndex(s=>s&&s.cid===cid),seats:HS.seats.map(s=>s&&{name:s.name,on:s.cid===HS.host||HS.clients.has(s.cid)})});
   onNet(view(CID));for(const[cid,c]of HS.clients)c.send(view(cid));
 }
-function hostAll(m){onNet(m);for(const c of HS.clients.values())c.send(m)}
+function hostAll(m){onNet(m);pub(TOPIC+HS.code+'/all',{to:'*',m})}
 function hostHandle(from,m){
   if(!m||typeof m!=='object')return;
   if(m.t==='hello'){from.cid=String(m.cid).slice(0,20);if(from.conn)from.conn.cid=from.cid;return}
@@ -618,11 +633,11 @@ $('start1').addEventListener('click',()=>hostStart('1v1o'));
 $('start2').addEventListener('click',()=>hostStart('2v2o'));
 $('copy').addEventListener('click',()=>{try{navigator.clipboard.writeText(room.code).then(()=>toast('Skopiowano kod'),()=>{})}catch(e){}});
 $('seats').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)netSend({t:'seat',i:+b.dataset.i})});
-function leaveRoom(silent){try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;isHosting=false;HS=null;room=null;mySeat=-1;$('onOut').hidden=false;$('onIn').hidden=true;if(online()){G=newGame('pvp');G.idle=true;render()}if(!silent)onmsg('')}
+function leaveRoom(silent){try{if(mq){if(isHosting)pub(TOPIC+rcode+'/all',{to:'*',m:{t:'closed'}});mq.end()}}catch(e){}mq=null;isHosting=false;HS=null;room=null;mySeat=-1;rcode='';$('onOut').hidden=false;$('onIn').hidden=true;if(online()||(G&&G.idle)){G=newGame('pvp');G.idle=true;render()}if(!silent)onmsg('')}
 $('leave').addEventListener('click',()=>leaveRoom());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&peer&&!peer.destroyed&&peer.disconnected){try{peer.reconnect()}catch(e){}}});
+
 function onNet(m){
-  if(m.t==='room'){room=m;mySeat=m.you;$('onOut').hidden=true;$('onIn').hidden=false;$('rcode').textContent=m.code;
+  if(m.t==='room'){if(!room)onmsg('');room=m;mySeat=m.you;$('onOut').hidden=true;$('onIn').hidden=false;$('rcode').textContent=m.code;
     const seatName=['Gracz 1 · białe','Gracz 2 · czarne','Gracz 3 · błękitne (z białymi)','Gracz 4 · bordowe (z czarnymi)'];
     $('seats').innerHTML=m.seats.map((s,i)=>`<div class="seat"><i class="mini m${i}"></i><span><b>${seatName[i]}</b><br>${s?esc(s.name)+(s.on?'':' (rozłączony)'):'wolne'}</span>${!s&&!m.started?`<button class="btn" data-i="${i}">Usiądź</button>`:''}</div>`).join('');
     $('hostBtns').hidden=!m.isHost;$('hostNote').hidden=!m.isHost;render();return}
