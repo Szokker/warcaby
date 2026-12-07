@@ -136,9 +136,7 @@ label{display:grid;gap:5px;font-size:14px;color:var(--soft);flex:1 1 150px}
     <div class="heroes" id="heroes"></div>
   </div>
   <div class="card row" id="local">
-    <label>Tryb<select id="mode"><option value="ai">Z komputerem</option><option value="pvp">Dwóch graczy</option><option value="2v2">2 na 2 (jedno urządzenie)</option></select></label>
-    <label>Poziom komputera<select id="lvl"><option value="2">Łatwy</option><option value="3" selected>Średni</option><option value="4">Trudny</option></select></label>
-    <div class="row" style="flex-basis:100%"><button class="btn main" id="new">Nowa gra</button><button class="btn" id="undo">Cofnij ruch</button></div>
+    <div class="row" style="flex-basis:100%"><button class="btn main" id="new">Nowa gra / menu</button><button class="btn" id="undo">Cofnij ruch</button></div>
   </div>
   <div class="card" id="online">
     <h2>Online (peer-to-peer)</h2>
@@ -150,6 +148,7 @@ label{display:grid;gap:5px;font-size:14px;color:var(--soft);flex:1 1 150px}
     </div>
     <div id="onIn" hidden>
       <div class="row" style="justify-content:space-between;align-items:center"><div>Kod pokoju: <span class="code" id="rcode"></span></div><button class="btn" id="copy">Kopiuj kod</button></div>
+      <p class="sub" id="hostNote">Gospodarz: nie zamykaj tej karty w trakcie gry. Jeśli wyjdziesz z przeglądarki, po powrocie pokój sam się odnowi.</p>
       <div id="seats" style="margin:10px 0"></div>
       <div class="row" id="hostBtns"><button class="btn main" id="start1">Start 1 na 1</button><button class="btn main" id="start2">Start 2 na 2</button></div>
       <div class="row" style="margin-top:10px"><button class="btn" id="leave">Wyjdź z pokoju</button></div>
@@ -185,9 +184,23 @@ label{display:grid;gap:5px;font-size:14px;color:var(--soft);flex:1 1 150px}
 .aug.hcard{background:var(--hc);color:#fff;text-shadow:0 1px 2px #0009}
 .aug.hcard .hic{box-shadow:0 0 0 3px #fff;background:#0003}
 @keyframes pop{from{opacity:0;transform:translateY(20px) scale(.9)}}
+.menu{text-align:center;width:min(600px,100%)}.menu .mcards{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.aug.mode{min-height:110px}.msub{color:#d8c7ae;margin:-8px 0 18px}
+.aug.mode{background:linear-gradient(160deg,#fbf4e8,#e9cfa3);color:#2b1a12}
+.mlvl{max-width:260px;margin:18px auto 0;color:#d8c7ae;text-align:left}
 .toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:60;background:#2b1a12;color:#f6ead6;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 8px 24px #0007;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 </style>
+<div class="modal" id="menu"><div class="mbox menu">
+  <h2>Warcaby Bohaterów</h2>
+  <p class="msub">Wybierz tryb gry</p>
+  <div class="mcards">
+    <button class="aug mode" data-m="ai"><b>Z komputerem</b><span>Ty kontra komputer na jednym urządzeniu.</span></button>
+    <button class="aug mode" data-m="pvp"><b>Dwóch graczy</b><span>1 na 1, na zmianę na jednym urządzeniu.</span></button>
+    <button class="aug mode" data-m="2v2"><b>2 na 2</b><span>4 graczy na jednym urządzeniu, każdy w swoim kolorze.</span></button>
+    <button class="aug mode" data-m="online"><b>Online</b><span>Utwórz pokój albo dołącz kodem (1 na 1 lub 2 na 2).</span></button>
+  </div>
+  <label class="mlvl">Poziom komputera<select id="lvl"><option value="2">Łatwy</option><option value="3" selected>Średni</option><option value="4">Trudny</option></select></label>
+</div></div>
 <div class="modal" id="modal" hidden><div class="mbox"><h2 id="mtitle"></h2><div class="mcards" id="mcards"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -222,7 +235,7 @@ const cdMax=q=>7-lv(q);
 
 let G=null,hist=[],sel=null,busy=false,modalOn=false,mySeat=-1,room=null,NET=null;
 const online=()=>!!(G&&G.online);
-let CID;try{CID=localStorage.getItem('wb-cid')||Math.random().toString(36).slice(2,10);localStorage.setItem('wb-cid',CID)}catch(e){CID=Math.random().toString(36).slice(2,10)}
+let CID;try{CID=sessionStorage.getItem('wb-cid')||Math.random().toString(36).slice(2,10);sessionStorage.setItem('wb-cid',CID)}catch(e){CID=Math.random().toString(36).slice(2,10)}
 
 function newGame(mode,names){
   const team=mode==='2v2'||mode==='2v2o';
@@ -374,7 +387,7 @@ function placeHero(g,o,key){
 function heroOpts(g){return shuffle(Object.keys(HEROES).filter(k=>!g.taken.includes(k))).slice(0,3)}
 
 /* ---------- przepływ gry ---------- */
-const myTurn=()=>G&&!G.over&&(online()?mySeat===G.cur:!G.players[G.cur].ai);
+const myTurn=()=>G&&!G.over&&!G.idle&&(online()?mySeat===G.cur:!G.players[G.cur].ai);
 function commit(ng,fx){
   if(online()){busy=true;render();netSend({t:'state',state:ng,fx});return}
   hist.push(G);receive(ng,fx);
@@ -405,7 +418,7 @@ function tryPower(r,c){
   usePower(r,c);
 }
 function afterState(){
-  if(!G||G.over)return;
+  if(!G||G.over||G.idle)return;
   const i=G.cur,pl=G.players[i],t=G.own[i];
   const needHero=AUG_AT.includes(t)&&!G.hp[i].includes(t),needAug=AUG_AT.includes(t)&&!G.offered[i].includes(t);
   if(!online()&&pl.ai){aiTurn(needHero,needAug);return}
@@ -504,7 +517,8 @@ function render(){
   const cnt=G.players.map((p,i)=>mine(G,i,()=>true).length);
   $('score').innerHTML=G.players.map((p,i)=>`<span><i class="mini m${i}"></i>${esc(p.n)}: <b>${cnt[i]}</b></span>`).join('');
   const pl=G.players[G.cur],side=s=>s>0?'białe':'czarne';
-  if(G.over){$('status').textContent=`Wygrywają ${side(G.over)}!`;$('sub').textContent='Kliknij „Nowa gra”, żeby zagrać jeszcze raz.'}
+  if(G.idle){$('status').textContent=room?'Lobby online':'Wybierz tryb gry';$('sub').textContent=room?'Czekamy na start gospodarza.':''}
+  else if(G.over){$('status').textContent=`Wygrywają ${side(G.over)}!`;$('sub').textContent='Kliknij „Nowa gra”, żeby zagrać jeszcze raz.'}
   else if(modalOn){$('status').textContent='Wybór…';$('sub').textContent=''}
   else{
     $('status').textContent=(busy&&!myTurn()&&!online()?'Komputer myśli… ':'')+(G.extra?'Dodatkowy ruch: ':'Ruch: ')+pl.n+(G.team?` (${CN[G.cur]})`:'');
@@ -516,7 +530,6 @@ function render(){
     return`<div class="hrow"><span class="hic" style="--hc:${H.c};--oc:${OC[q.o]}">${H.i}</span><div><b>${H.n}</b> · poz. ${L} · zabójstwa ${q.x||0}<br>${H.a}: ${H.d(L)}${q.cd>0?` <i>(odnowienie: ${q.cd})</i>`:''}</div>${q.t==='wedr'?'':`<button class="btn" data-r="${r}" data-c="${c}" ${can?'':'disabled'}>Użyj</button>`}</div>`}).join(''):'<span class="none">Na razie brak. Bohatera wybierasz na 1., 6. i 11. turze.</span>';
   $('augs').innerHTML=[1,-1].map(s=>`<div class="side"><i class="mini m${s>0?0:1}"></i><div>${G.augs[s].length?G.augs[s].map(a=>`<span class="chip r${a.r}">${esc(a.n)}${G.team?' · '+esc(a.who):''}</span>`).join(''):'<span class="none">brak</span>'}${G.buff[s].shield?`<span class="chip rs">Tarcze: ${G.buff[s].shield}</span>`:''}</div></div>`).join('');
   $('undo').disabled=online()||!hist.length||busy;
-  $('mode').disabled=$('lvl').disabled=online();
   $('new').disabled=online()&&!(room&&room.isHost);
 }
 
@@ -535,9 +548,13 @@ board.addEventListener('contextmenu',e=>{e.preventDefault();const s=e.target.clo
 board.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const s=e.target.closest('.sq.d');if(!s)return;lpFired=false;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;tryPower(+s.dataset.r,+s.dataset.c)},500)});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>board.addEventListener(t,()=>clearTimeout(lp)));
 $('heroes').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b)tryPower(+b.dataset.r,+b.dataset.c)});
-function localNew(){G=newGame($('mode').value);hist=[];sel=null;busy=false;modalOn=false;$('modal').hidden=true;render();afterState()}
-$('new').addEventListener('click',()=>{if(busy&&!G.over)return;if(online()){if(room&&room.isHost)hostStart(G.mode);return}localNew()});
-$('mode').addEventListener('change',localNew);
+let curMode='ai';
+function localNew(){G=newGame(curMode);hist=[];sel=null;busy=false;modalOn=false;$('modal').hidden=true;render();afterState()}
+$('new').addEventListener('click',()=>{if(online()){if(room&&room.isHost)hostStart(G.mode);return}if(busy&&!G.over)return;openMenu()});
+function openMenu(){$('menu').hidden=false;$('modal').hidden=true;modalOn=false}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('.aug.mode');if(!b)return;const m=b.dataset.m;
+  if(m==='online'){$('menu').hidden=true;G=newGame('pvp');G.idle=true;hist=[];render();$('online').scrollIntoView({behavior:'smooth'});$('nick').focus();onmsg('Wpisz nick i utwórz pokój albo dołącz kodem.');return}
+  curMode=m;$('menu').hidden=true;localNew()});
 $('undo').addEventListener('click',()=>{if(busy||!hist.length||online())return;G=hist.pop();while(hist.length&&G.players[G.cur].ai)G=hist.pop();sel=null;modalOn=false;$('modal').hidden=true;render();afterState()});
 
 /* ---------- online (PeerJS) ---------- */
@@ -553,7 +570,8 @@ try{$('nick').value=localStorage.getItem('wb-nick')||''}catch(e){}
 const failMsg='Nie udało się połączyć. Online działa, gdy gra jest otwarta z własnego hostingu (np. GitHub Pages), a nie w podglądzie.';
 async function startPeer(id){
   await loadPeer();
-  return new Promise((res,rej)=>{const p=id?new Peer(id):new Peer();p.on('open',()=>res(p));p.on('error',err=>rej(err))});
+  const opt={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+  return new Promise((res,rej)=>{const p=id?new Peer(id,opt):new Peer(opt);const t=setTimeout(()=>rej({type:'timeout'}),12000);p.on('open',()=>{clearTimeout(t);res(p)});p.on('error',err=>{clearTimeout(t);rej(err)})});
 }
 function netSend(m){if(isHosting)hostHandle({cid:CID,send:onNet},m);else if(hostConn&&hostConn.open)hostConn.send(m);else onmsg('Brak połączenia z pokojem.')}
 $('create').addEventListener('click',async()=>{
@@ -561,6 +579,9 @@ $('create').addEventListener('click',async()=>{
   const code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
   try{peer=await startPeer(PREFIX+code)}catch(e){onmsg(failMsg);return}
   isHosting=true;HS={code,host:CID,seats:[null,null,null,null],clients:new Map(),state:null};
+  peer.on('disconnected',()=>{if(isHosting&&peer&&!peer.destroyed){onmsg('Odnawiam pokój…');try{peer.reconnect()}catch(e){}}});
+  peer.on('open',()=>onmsg(''));
+  peer.on('error',err=>{if(err.type!=='peer-unavailable')onmsg('Problem z pokojem: '+err.type+'. Odśwież stronę i utwórz pokój ponownie.')});
   peer.on('connection',conn=>{conn.on('data',m=>hostHandle({cid:conn.cid,conn,send:o=>conn.open&&conn.send(o)},m));conn.on('close',()=>{if(conn.cid){HS.clients.delete(conn.cid);if(!HS.state)HS.seats=HS.seats.map(s=>s&&s.cid===conn.cid?null:s);hostRoom()}})});
   hostHandle({cid:CID,send:onNet},{t:'join',name:nick()});onmsg('');
 });
@@ -568,8 +589,9 @@ $('join').addEventListener('click',async()=>{
   const code=$('code').value.trim().toUpperCase();if(code.length<4)return onmsg('Wpisz 4-literowy kod pokoju.');
   onmsg('Łączę…');
   try{peer=await startPeer()}catch(e){onmsg(failMsg);return}
+  const to=setTimeout(()=>onmsg('Pokój istnieje, ale nie udało się połączyć. Zwykle blokuje to sieć (np. internet mobilny). Spróbujcie oboje na Wi-Fi.'),15000);
+  peer.on('error',err=>{clearTimeout(to);onmsg(err.type==='peer-unavailable'?'Nie ma pokoju z tym kodem. Sprawdź kod albo poproś gospodarza, żeby wrócił do karty z grą i spróbował jeszcze raz.':'Błąd połączenia: '+err.type)});
   hostConn=peer.connect(PREFIX+code,{reliable:true});
-  const to=setTimeout(()=>onmsg('Nie znaleziono pokoju o tym kodzie.'),9000);
   hostConn.on('open',()=>{clearTimeout(to);onmsg('');hostConn.send({t:'hello',cid:CID});hostConn.send({t:'join',name:nick()})});
   hostConn.on('data',onNet);
   hostConn.on('close',()=>{onmsg('Gospodarz zamknął pokój.');leaveRoom(true)});
@@ -596,18 +618,19 @@ $('start1').addEventListener('click',()=>hostStart('1v1o'));
 $('start2').addEventListener('click',()=>hostStart('2v2o'));
 $('copy').addEventListener('click',()=>{try{navigator.clipboard.writeText(room.code).then(()=>toast('Skopiowano kod'),()=>{})}catch(e){}});
 $('seats').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)netSend({t:'seat',i:+b.dataset.i})});
-function leaveRoom(silent){try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;isHosting=false;HS=null;room=null;mySeat=-1;$('onOut').hidden=false;$('onIn').hidden=true;if(online())localNew();if(!silent)onmsg('')}
+function leaveRoom(silent){try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;isHosting=false;HS=null;room=null;mySeat=-1;$('onOut').hidden=false;$('onIn').hidden=true;if(online()){G=newGame('pvp');G.idle=true;render()}if(!silent)onmsg('')}
 $('leave').addEventListener('click',()=>leaveRoom());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&peer&&!peer.destroyed&&peer.disconnected){try{peer.reconnect()}catch(e){}}});
 function onNet(m){
   if(m.t==='room'){room=m;mySeat=m.you;$('onOut').hidden=true;$('onIn').hidden=false;$('rcode').textContent=m.code;
     const seatName=['Gracz 1 · białe','Gracz 2 · czarne','Gracz 3 · błękitne (z białymi)','Gracz 4 · bordowe (z czarnymi)'];
     $('seats').innerHTML=m.seats.map((s,i)=>`<div class="seat"><i class="mini m${i}"></i><span><b>${seatName[i]}</b><br>${s?esc(s.name)+(s.on?'':' (rozłączony)'):'wolne'}</span>${!s&&!m.started?`<button class="btn" data-i="${i}">Usiądź</button>`:''}</div>`).join('');
-    $('hostBtns').hidden=!m.isHost;render();return}
+    $('hostBtns').hidden=!m.isHost;$('hostNote').hidden=!m.isHost;render();return}
   if(m.t==='state'&&m.state){const ng=m.state;ng.online=true;if(m.fx&&G&&G.online)receive(ng,m.fx);else{G=ng;hist=[];sel=null;busy=false;modalOn=false;$('modal').hidden=true;render();afterState()}return}
   if(m.t==='error'){busy=false;onmsg(m.msg);toast(m.msg);render()}
 }
 
-localNew();
+G=newGame('ai');G.idle=true;render();
 }
 </script>
 </body>
