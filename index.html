@@ -274,6 +274,11 @@ h1{font-size:clamp(30px,6vw,46px);grid-column:1/-1}
 .aimr{fill:#ffd54f33;stroke:#ffd54f66;stroke-width:.15}
 .aimt{fill:#d84315aa;stroke:#fff;stroke-width:.2}
 .zonefx{z-index:4;pointer-events:none}
+.pth{fill:none;stroke:var(--hc,#ffca28);stroke-width:.35;stroke-opacity:.45;stroke-dasharray:1 .7;stroke-linecap:round;stroke-linejoin:round}
+.pthE{fill:var(--hc,#ffca28);fill-opacity:.55}
+.pthB{fill:none;stroke:#fff;stroke-width:.7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1.6 1;filter:drop-shadow(0 0 .6px var(--hc,#ffca28)) drop-shadow(0 0 .4px #000);animation:pthF 1s linear infinite}
+@keyframes pthF{to{stroke-dashoffset:-2.6}}
+.pthN{font:900 2.3px Archivo,sans-serif;fill:#fff;stroke:#000;stroke-width:.35;paint-order:stroke;text-anchor:middle;dominant-baseline:middle}
 .ward{fill:#fff59d1a;stroke:#fff59d;stroke-width:.3;stroke-dasharray:.8 .8}
 .pc.tparr{animation:tpArr .35s ease-out both}@keyframes tpArr{0%{transform:scale(0) rotate(-120deg);opacity:0;filter:brightness(4)}70%{transform:scale(1.25);opacity:1}100%{transform:none;filter:none}}
 .pfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
@@ -633,7 +638,7 @@ const HEROES={
  kowal:{n:'Kowal',a:'Hartowanie',c:'#78909c',p:'forge',d:l=>`Wykuwa korony: ${KWL[l]} ${KWL[l]===1?'najbardziej wysunięty pionek staje':'najbardziej wysunięte pionki stają'} się damkami.`,i:S('<path d="M7 11h17v9H7z" fill="#eceff1" stroke="#263238" stroke-width="2"/><path d="M22 16l12 15" stroke="#8d6e63" stroke-width="4.5" stroke-linecap="round"/><path d="M5 33h14" stroke="#263238" stroke-width="3" stroke-linecap="round"/>')},
  hak:{n:'Łowca z Hakiem',a:'Hak',c:'#ad1457',p:'hook',d:l=>`Zarzuca hak przed siebie (zasięg ${HKR[l]}, nad sojusznikami) na pierwszego wroga, przyciąga go i wykańcza${l>=4?'. Od poziomu 4 łapie dwóch wrogów naraz':''}.`,i:S('<path d="M20 4v18a7 7 0 1 1-7-7" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M9 15h4v-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="5" r="2.5" fill="#fff"/>')},
  chor:{n:'Upiorny Chórmistrz',a:'Requiem',c:'#283593',p:'global',d:l=>`Pieśń zagłady sięga całej planszy: trafia ${sc([0,2,3,4,5,6][l])} najdalej wysuniętych wrogów, gdziekolwiek są.`,i:S('<path d="M12 30V10l18-4v20" fill="none" stroke="#e8eaf6" stroke-width="3"/><ellipse cx="9" cy="30" rx="4" ry="3" fill="#e8eaf6"/><ellipse cx="27" cy="26" rx="4" ry="3" fill="#e8eaf6"/>')},
- szarza:{n:'Rycerz Szarży',a:'Szarża',c:'#9e9d24',p:'dash',d:l=>`Szarżuje po skosie do przodu do ${DSL[l]} pól, tratując wszystkich wrogów po drodze, i zostaje tam, gdzie skończył.`,i:S('<path d="M6 30 26 10M20 8h8v8" fill="none" stroke="#fffde7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 22l6 6M10 16l6 6" stroke="#fffde7" stroke-width="2.5" stroke-linecap="round"/>')},
+ szarza:{n:'Rycerz Szarży',a:'Szarża',c:'#9e9d24',p:'dash',d:l=>`Szarżuje po skosie (w dowolną stronę, także w tył) do ${DSL[l]} pól, tratując wszystkich wrogów po drodze, i zostaje tam, gdzie skończył.`,i:S('<path d="M6 30 26 10M20 8h8v8" fill="none" stroke="#fffde7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 22l6 6M10 16l6 6" stroke="#fffde7" stroke-width="2.5" stroke-linecap="round"/>')},
  grzyb:{n:'Zwiadowca',a:'Grzybowe Pułapki',c:'#f57f17',p:'trap',d:l=>`Rozstawia ${[0,3,4,5,6,8][l]} ukrytych grzybów w promieniu ${[0,3,3,4,4,5][l]} pól. Wróg, który stanie na grzybie, ginie${l>=4?' razem z sojusznikami tuż obok':''}.`,i:S('<path d="M6 20a14 11 0 0 1 28 0z" fill="#fff3e0" stroke="#5d2e00" stroke-width="2"/><circle cx="14" cy="15" r="2.5" fill="#e65100"/><circle cx="24" cy="13" r="2" fill="#e65100"/><path d="M16 20h8v12h-8z" fill="#fff3e0" stroke="#5d2e00" stroke-width="2"/>')},
  mur:{n:'Strażnik Bramy',a:'Bastion',c:'#0d47a1',p:'guard',d:l=>`Wznosi tarczę: on i sojusznicy w promieniu ${[0,1,2,2,2,2][l]} ${pol([0,1,2,2,2,2][l])} są nietykalni przez ${GDT[l]} ${GDT[l]===1?'turę':'tury'} wroga (nie można ich bić ani trafić mocą).`,i:S('<path d="M20 4 34 9v12c0 9-6 15-14 19C12 36 6 30 6 21V9z" fill="#e3f2fd" stroke="#0a2a5e" stroke-width="2.5"/><path d="M14 18h12M20 12v14" stroke="#0d47a1" stroke-width="3"/>')},
  egz:{n:'Skrytobójca',a:'Egzekucja',c:'#4e342e',p:'exec',d:l=>`Zabija ${[0,1,2,2,3,4][l]} ${[0,1,2,2,3,4][l]===1?'samotnego wroga':'samotnych wrogów'} (bez sojusznika obok) w zasięgu ${[0,6,7,8,9,10][l]}${l>=4?' i dostaje dodatkowy ruch':''}.`,i:S('<path d="M8 32 30 10M26 6l8 8M12 22l6 6" stroke="#efebe9" stroke-width="3.5" stroke-linecap="round"/><path d="M28 8l4 4" stroke="#d50000" stroke-width="3"/>')},
@@ -933,7 +938,13 @@ function showRange(r,c){
   const q=G&&G.B[r][c];if(!isH(q)||drag||busy||hiddenFor(viewerSide(),r,c)){hideRange();return}
   if(hov&&hov[0]===r&&hov[1]===c)return;hov=[r,c];
   const H=HEROES[q.t],L=lv(q),e=heroPower(G,r,c),cs=100/N,VSd=viewerSide(),vis=([a,b])=>!hiddenFor(VSd,a,b);let h='';
-  const AC=areaCells(G,r,c),ACS=new Set(AC.map(x=>x.join())),FS=new Set(ACS);
+  const PTH=['chaindash','bolt','ricochet','hook','dash','laser'].includes(H.p);
+  const AC=PTH?[]:areaCells(G,r,c),ACS=new Set(AC.map(x=>x.join())),FS=new Set(ACS);
+  if(PTH){const seen=new Set(),cut=pth=>{const o=[];for(const pt of pth){o.push(pt);if(o.length>1&&!vis(pt)){o.pop();break}}return o};let cands=[];try{cands=pickCands(r,c)}catch(_){}
+    const paths=[];for(const[tr,tc]of cands){const ep=heroPower(G,r,c,{mode:'pick',tr,tc});if(!ep.path||ep.path.length<2)continue;const pp=cut(ep.path),k=JSON.stringify(pp);if(pp.length<2||seen.has(k))continue;seen.add(k);paths.push(pp);if(paths.length>=24)break}
+    const pts=pp=>pp.map(([a,b])=>pos(a,b).join(',')).join(' ');
+    for(const pp of paths){h+=`<polyline class="pth" points="${pts(pp)}"/>`;const[ex,ey]=pos(...pp[pp.length-1]);h+=`<circle class="pthE" cx="${ex}" cy="${ey}" r="${cs*.14}"/>`}
+    if(e.path&&e.path.length>1){const bp=cut(e.path);h+=`<polyline class="pthB" points="${pts(bp)}"/>`;if(H.p==='chaindash'||H.p==='bolt')bp.slice(1).forEach(([a,b],i)=>{const[x2,y2]=pos(a,b);h+=`<text class="pthN" x="${x2}" y="${y2-cs*.38}">${i+1}</text>`})}}
   for(const[a,b]of AC)for(const[u,v]of[[a-1,b],[a+1,b],[a,b-1],[a,b+1]]){if(!inb(u,v)||FS.has(u+','+v))continue;let n=0;for(const[p,q]of[[u-1,v],[u+1,v],[u,v-1],[u,v+1]])if(ACS.has(p+','+q))n++;if(n>=2)FS.add(u+','+v)}
   let ed='';for(const k of FS){const[a,b]=k.split(',').map(Number),x0=b*cs,y0=a*cs,x1=x0+cs,y1=y0+cs;h+=`<rect class="rng" x="${x0}" y="${y0}" width="${cs}" height="${cs}"/>`;
     if(!FS.has((a-1)+','+b))ed+=`M${x0} ${y0}H${x1}`;if(!FS.has((a+1)+','+b))ed+=`M${x0} ${y1}H${x1}`;if(!FS.has(a+','+(b-1)))ed+=`M${x0} ${y0}V${y1}`;if(!FS.has(a+','+(b+1)))ed+=`M${x1} ${y0}V${y1}`}
@@ -943,7 +954,6 @@ function showRange(r,c){
   for(const[a,b]of[...(e.freeze||[]),...(e.ups||[]),...(e.traps||[]),...(e.guard||[]),...(e.hex||[]),...(e.ally||[])].filter(vis)){const[x,y]=pos(a,b);h+=`<circle class="rngs" style="stroke:#81d4fa" cx="${x}" cy="${y}" r="${cs*.42}"/>`}
   for(const[a,b]of(e.bcells||[]).filter(vis)){const[x,y]=pos(a,b);h+=`<circle class="rngb" cx="${x}" cy="${y}" r="${cs*.42}"/>`}
   for(const[a,b]of e.spawns){const[x,y]=pos(a,b);h+=`<circle class="rngs" cx="${x}" cy="${y}" r="${cs*.38}"/>`}
-  if(e.path&&e.path.length>1&&H.p==='bolt')h+=`<polyline class="chain" style="stroke:#90caf9" points="${e.path.filter(vis).map(([a,b])=>pos(a,b).join(',')).join(' ')}"/>`;
   const rg=$('range');rg.style.setProperty('--hc',vivid(H.c));rg.innerHTML=h;
   const tip=$('tip'),own=q.o;tip.style.setProperty('--hc',H.c);
   tip.innerHTML=`<b>${esc(H.n)}</b> · poz. ${L} · ${esc(G.players[own].n)}<br>${esc(H.a)}: ${esc(H.d(L,q))}<small>${q.cd>0?`Odnowienie: ${q.cd} ${q.cd===1?'tura':'tury'}`:'Moc gotowa'}${(()=>{const n=e.victims.filter(vis).length+e.converts.filter(vis).length+(e.freeze||[]).filter(vis).length+(e.hex||[]).filter(vis).length;return n?` · teraz trafiłaby: ${n}`:(e.traps||[]).length?` · rozstawi pułapki: ${e.traps.length}`:(e.guard||[]).length?` · osłoni: ${e.guard.length}`:(e.ups||[]).length?` · nowe damki: ${e.ups.length}`:(e.steal||[]).length?` · ukradnie: ${e.steal.length}`:''})()}${e.blocked?' · zablokuje ją tarcza':e.pblock?` · słabsza tarcza zatrzyma ${e.pblock}`:''}</small>`;
