@@ -104,10 +104,10 @@ h1{font-size:clamp(30px,6vw,46px);grid-column:1/-1}
 .pc.c2{background:repeating-radial-gradient(circle,#0000 0 30%,#0000001a 31% 33%,#0000 34% 44%),radial-gradient(circle at 35% 30%,#e6f5ff,#8fcaf2 55%,#4b8fc0);box-shadow:0 2px 0 #2f6a94,0 4px 6px #0006}
 .pc.c3{background:repeating-radial-gradient(circle,#0000 0 30%,#ffffff14 31% 33%,#0000 34% 44%),radial-gradient(circle at 35% 30%,#c2546f,#8b1e3f 60%,#4d0a20);box-shadow:0 2px 0 #3a0617,0 4px 6px #0007}
 .pc .k{color:var(--gold);text-shadow:0 1px 0 #0008}
-.pc.hero{background:radial-gradient(circle at 35% 30%,#fff6,transparent 45%),var(--hc)!important;box-shadow:0 0 0 3px var(--oc),0 2px 0 #0008,0 4px 8px #0007!important}
-.pc.hero svg{width:78%;height:78%}
-.pc.hero{background:radial-gradient(circle at 32% 25%,#fff8 0,transparent 30%),radial-gradient(circle at 50% 60%,var(--hc),color-mix(in srgb,var(--hc) 55%,#000))!important}
-.pc.hero::before{content:"";position:absolute;inset:6%;border-radius:50%;border:1.5px solid #fff5;pointer-events:none}
+.pc.hero{box-shadow:0 0 0 2px var(--oc),0 2px 0 #0008,0 4px 8px #0007!important}
+.pc.hero svg{width:80%;height:80%;position:relative;z-index:1;filter:drop-shadow(0 1px 1px #0009)}
+
+.pc.hero::before{content:"";position:absolute;inset:14%;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle at 32% 25%,#fff8 0,transparent 32%),radial-gradient(circle at 50% 60%,var(--hc),color-mix(in srgb,var(--hc) 55%,#000));box-shadow:0 0 0 1.5px #fff7,0 0 0 2.5px #0008,inset 0 -2px 3px #0006}
 .pc.hero.cool svg{opacity:.55;filter:grayscale(.5)}
 .pc.fresh{animation:fresh 1.4s ease-out 2}
 @keyframes fresh{0%{box-shadow:0 0 0 0 #ffd54f,0 0 0 3px var(--oc)}40%{box-shadow:0 0 0 10px #ffd54f00,0 0 24px 8px #ffd54f}100%{box-shadow:0 0 0 3px var(--oc)}}
@@ -706,6 +706,167 @@ const HEROES={
  kowalg:{n:'Kowal Gór',a:'Ognista Kuźnia',c:'#bf360c',p:'forge2',d:l=>`Wykuwa korony i zbroje: ${KWG[l]} ${plw(KWG[l],'pionek staje się damką','pionki stają się damkami','pionków staje się damkami')} (brakujące damki pojawiają się obok), a twoi bohaterowie w promieniu 2 są nietykalni przez 1 turę wroga.`,i:S('<path d="M6 28h28l-4-8H10z" fill="#ffccbc" stroke="#3e2723" stroke-width="2"/><path d="M14 20l6-12 6 12" fill="#ff7043"/>')},
  wedr:{n:'Uparty Wędrowiec',a:'Desperacki Zryw',c:'#455a64',p:'rewind',d:(l,q)=>`Zryw niszczy do ${zryw(l,q)} ${plw(zryw(l,q),'wroga','wrogów','wrogów')} w promieniu ${ZRR[l]} ${pol(ZRR[l])}. Po śmierci cofa czas do początku twojej tury i wraca z +1 poziomem (tylko tak leveluje). Od 4. powrotu chodzi jak damka (powroty: ${(q&&q.rs)||0}/4).`,i:S('<path d="M30 20a10 10 0 1 1-4-8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M27 5l0 8h-8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>')}
 };
+// ===== Portrety bohaterów (twarze) =====
+const PORT=(()=>{
+const O='#140c0c',SW='stroke="'+O+'" stroke-width=".8" stroke-linejoin="round"';
+const dk=(c,a=.55)=>`color-mix(in srgb,${c} ${a*100}%,#000)`,lt=(c,a=.6)=>`color-mix(in srgb,${c} ${a*100}%,#fff)`;
+const head=(sk,shape)=>shape==='dragon'?'':`<ellipse cx="11.6" cy="22.5" rx="1.6" ry="2.3" fill="${sk}" ${SW}/><ellipse cx="28.4" cy="22.5" rx="1.6" ry="2.3" fill="${sk}" ${SW}/><path d="M11.5,20.5 Q11.5,12 20,12 Q28.5,12 28.5,20.5 Q28.5,29 23.5,31.4 Q20,33 16.5,31.4 Q11.5,29 11.5,20.5Z" fill="${sk}" ${SW}/><path d="M13,26 Q16,31.5 20,31.8 Q24,31.5 27,26 Q25,31 20,32.6 Q15,31 13,26Z" fill="#0002"/>`;
+const eyes=(t,c)=>{const E=(x)=>{switch(t){
+  case'glow':return`<ellipse cx="${x}" cy="21.6" rx="1.9" ry="1.25" fill="${c}"/><ellipse cx="${x}" cy="21.6" rx="2.8" ry="2" fill="${c}" opacity=".35"/>`;
+  case'hollow':return`<ellipse cx="${x}" cy="21.8" rx="2.1" ry="2.3" fill="#05030a"/><circle cx="${x}" cy="22" r=".85" fill="${c}"/>`;
+  case'narrow':return`<path d="M${x-2},21.8 Q${x},20.6 ${x+2},21.6 Q${x},22.6 ${x-2},21.8Z" fill="#fff" stroke="${O}" stroke-width=".5"/><circle cx="${x+.2}" cy="21.7" r=".6" fill="${c||O}"/>`;
+  case'closed':return`<path d="M${x-1.9},21.6 Q${x},23 ${x+1.9},21.6" fill="none" stroke="${O}" stroke-width=".8" stroke-linecap="round"/>`;
+  case'big':return`<ellipse cx="${x}" cy="21.8" rx="1.9" ry="2.2" fill="#fff" stroke="${O}" stroke-width=".5"/><circle cx="${x}" cy="22.1" r="1.3" fill="${c||'#4e342e'}"/><circle cx="${x-.4}" cy="21.5" r=".45" fill="#fff"/>`;
+  default:return`<ellipse cx="${x}" cy="21.8" rx="1.75" ry="1.25" fill="#fff" stroke="${O}" stroke-width=".5"/><circle cx="${x}" cy="21.9" r=".85" fill="${c||'#3e2723'}"/><circle cx="${x-.3}" cy="21.6" r=".3" fill="#fff"/>`}};return E(16.6)+E(23.4)};
+const brows=(t,c)=>{c=c||'#2b1a12';switch(t){
+  case'angry':return`<path d="M14.3,18.6 L18.4,20.1 M25.7,18.6 L21.6,20.1" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`;
+  case'sad':return`<path d="M14.6,20 L18.3,18.9 M25.4,20 L21.7,18.9" stroke="${c}" stroke-width="1" stroke-linecap="round"/>`;
+  case'up':return`<path d="M14.6,19 Q16.6,17.8 18.4,18.8 M21.6,18.8 Q23.4,17.8 25.4,19" fill="none" stroke="${c}" stroke-width="1" stroke-linecap="round"/>`;
+  case'none':return'';
+  default:return`<path d="M14.6,19.2 Q16.6,18.4 18.4,19.2 M21.6,19.2 Q23.4,18.4 25.4,19.2" fill="none" stroke="${c}" stroke-width="1.05" stroke-linecap="round"/>`}};
+const mouth=(t,c)=>{switch(t){
+  case'smile':return`<path d="M17.4,27 Q20,29.2 22.6,27" fill="none" stroke="${c||'#6d1f1f'}" stroke-width="1" stroke-linecap="round"/>`;
+  case'grin':return`<path d="M16.6,26.6 Q20,30.4 23.4,26.6Z" fill="#5a0f12" stroke="${O}" stroke-width=".6"/><path d="M17.2,26.9 L22.8,26.9 L22.3,27.6 L17.7,27.6Z" fill="#fff"/>`;
+  case'fangs':return`<path d="M17,26.8 Q20,29.4 23,26.8" fill="#5a0f12" stroke="${O}" stroke-width=".6"/><path d="M17.9,27.2 L18.5,29 L19,27.4Z M22.1,27.2 L21.5,29 L21,27.4Z" fill="#fff"/>`;
+  case'frown':return`<path d="M17.6,28.2 Q20,26.6 22.4,28.2" fill="none" stroke="${c||'#4e1a1a'}" stroke-width="1" stroke-linecap="round"/>`;
+  case'open':return`<ellipse cx="20" cy="27.8" rx="1.5" ry="1.9" fill="#2a0508" stroke="${O}" stroke-width=".5"/>`;
+  case'roar':return`<path d="M16.4,26.4 Q20,31.6 23.6,26.4 Q20,27.6 16.4,26.4Z" fill="#3a0508" stroke="${O}" stroke-width=".6"/><path d="M17.2,26.7 L17.8,28 L18.4,26.9 M21.6,26.9 L22.2,28 L22.8,26.7" fill="#fff"/>`;
+  case'smirk':return`<path d="M17.8,27.4 Q20.6,28.2 22.8,26.4" fill="none" stroke="${c||'#6d1f1f'}" stroke-width="1" stroke-linecap="round"/>`;
+  case'lips':return`<path d="M17.8,27.2 Q20,26.2 22.2,27.2 Q20,29.2 17.8,27.2Z" fill="${c||'#c2185b'}" stroke="${O}" stroke-width=".4"/>`;
+  case'none':return'';
+  default:return`<path d="M18,27.4 L22,27.4" stroke="${c||'#5d2a2a'}" stroke-width="1" stroke-linecap="round"/>`}};
+const hairB=(t,c)=>{switch(t){
+  case'long':return`<path d="M10.6,20 Q10,10 20,9.6 Q30,10 29.4,20 L30.6,35 Q25,37 20,34 Q15,37 9.4,35Z" fill="${c}" ${SW}/>`;
+  case'flow':return`<path d="M10.6,19 Q10,9.6 20,9.4 Q30,9.6 30,18 Q34,26 33,35 Q28,33 27,29 L13,29 Q12,33 7,35 Q6,26 10.6,19Z" fill="${c}" ${SW}/>`;
+  case'bun':return`<circle cx="20" cy="9.6" r="4" fill="${c}" ${SW}/>`;
+  case'pigtails':return`<ellipse cx="9.2" cy="26" rx="3" ry="5.4" fill="${c}" ${SW}/><ellipse cx="30.8" cy="26" rx="3" ry="5.4" fill="${c}" ${SW}/>`;
+  case'ponytail':return`<path d="M27,14 Q35,16 32.6,30 Q30,24 27.6,20Z" fill="${c}" ${SW}/>`;
+  case'braid':return`<path d="M26.6,24 Q30,28 28.4,36 L26,36 Q27,30 24.6,26Z" fill="${c}" ${SW}/>`;
+  case'wild':return`<path d="M10,22 Q6,16 10,12 Q9,7 15,8 Q18,4 22,7 Q27,4 29,9 Q34,10 31,15 Q35,19 30,22Z" fill="${c}" ${SW}/>`;
+  default:return''}};
+const hairF=(t,c)=>{switch(t){
+  case'short':return`<path d="M11.4,20 Q10.6,11 20,10.6 Q29.4,11 28.6,20 Q27,15.2 22,15.6 Q19,13.4 16,15.6 Q12.6,15.6 11.4,20Z" fill="${c}" ${SW}/>`;
+  case'long':case'flow':case'braid':case'ponytail':case'bun':case'pigtails':return`<path d="M11.2,21 Q10.6,10.6 20,10.4 Q29.4,10.6 28.8,21 Q27.4,15 23,14.4 Q20,16.6 16.6,14.6 Q12.4,15.4 11.2,21Z" fill="${c}" ${SW}/>`;
+  case'spiky':return`<path d="M11.2,20 L10.4,13.4 L13.4,14.2 L13.4,9.6 L16.6,12 L18.6,7.6 L21,11.4 L24,8 L24.8,12.4 L28.4,10.4 L27.6,14.4 L29.6,14.6 L28.8,20 Q26,15.4 20,15.6 Q14,15.4 11.2,20Z" fill="${c}" ${SW}/>`;
+  case'widow':return`<path d="M11.2,20.6 Q10.6,10.8 20,10.4 Q29.4,10.8 28.8,20.6 Q27.6,14.2 22.6,14.4 L20,18 L17.4,14.4 Q12.4,14.2 11.2,20.6Z" fill="${c}" ${SW}/>`;
+  case'wild':return`<path d="M11.4,19.6 Q12,13.6 16,14 Q17,11.6 20,12.8 Q23,11.6 24,14 Q28,13.6 28.6,19.6 Q29.6,12 24,10.6 Q20,9 16,10.6 Q10.4,12 11.4,19.6Z" fill="${c}" ${SW}/>`;
+  case'topknot':return`<ellipse cx="20" cy="8.4" rx="2.6" ry="2.2" fill="${c}" ${SW}/><path d="M11.4,19.4 Q11,11.2 20,10.8 Q29,11.2 28.6,19.4 Q26,14.6 20,14.8 Q14,14.6 11.4,19.4Z" fill="${c}" ${SW}/>`;
+  default:return''}};
+const beard=(t,c)=>{switch(t){
+  case'full':return`<path d="M11.6,22 Q12.4,30 16,33.4 Q20,36.2 24,33.4 Q27.6,30 28.4,22 Q27,27 23.6,26.4 Q20,25 16.4,26.4 Q13,27 11.6,22Z" fill="${c}" ${SW}/><path d="M17.6,28 Q20,29.4 22.4,28" fill="none" stroke="#3a0a0a" stroke-width=".9"/>`;
+  case'long':return`<path d="M11.6,22 Q12,31 15,35 Q20,40.4 25,35 Q28,31 28.4,22 Q27,27 23.6,26.4 Q20,25 16.4,26.4 Q13,27 11.6,22Z" fill="${c}" ${SW}/><path d="M17.8,28.2 Q20,29.4 22.2,28.2" fill="none" stroke="#3a0a0a" stroke-width=".9"/><path d="M18,31 L19,36 M22,31 L21,36" stroke="${dk(c,.75)}" stroke-width=".6"/>`;
+  case'braided':return`<path d="M13,24 Q14,30 17,31.6 L18.4,38 L21.6,38 L23,31.6 Q26,30 27,24 Q24,27.4 20,26.4 Q16,27.4 13,24Z" fill="${c}" ${SW}/><path d="M18.4,33.4 H21.6 M18.4,35.6 H21.6" stroke="${O}" stroke-width=".5"/>`;
+  case'goatee':return`<path d="M17.8,28.6 Q20,32.6 22.2,28.6 Q20,30 17.8,28.6Z" fill="${c}" ${SW}/>`;
+  case'mustache':return`<path d="M16,26.4 Q18,24.8 20,25.8 Q22,24.8 24,26.4 Q22,27.2 20,26.6 Q18,27.2 16,26.4Z" fill="${c}" ${SW}/>`;
+  case'stubble':return`<path d="M13.4,25 Q15,31 20,32 Q25,31 26.6,25 Q24,29.6 20,29.8 Q16,29.6 13.4,25Z" fill="${c}" opacity=".35"/>`;
+  default:return''}};
+const hat=(t,c,c2)=>{c2=c2||'#ffd54f';switch(t){
+  case'hood':return[`<path d="M8.6,36 Q7.6,14 20,7.6 Q32.4,14 31.4,36Z" fill="${c}" ${SW}/>`,`<path d="M10.6,24 Q10.4,10.4 20,9.6 Q29.6,10.4 29.4,24 Q28.6,14.4 20,13.4 Q11.4,14.4 10.6,24Z" fill="${c}" ${SW}/><path d="M11.4,22 Q12,14.6 20,14 Q28,14.6 28.6,22" fill="none" stroke="#0007" stroke-width="1.2"/>`];
+  case'deephood':return[`<path d="M8,37 Q7,13 20,6.6 Q33,13 32,37Z" fill="${c}" ${SW}/>`,`<path d="M10.4,26 Q10,10 20,9 Q30,10 29.6,26 Q29,15.6 20,15.6 Q11,15.6 10.4,26Z" fill="${c}" ${SW}/><path d="M11.2,25 Q12,16.6 20,16.6 Q28,16.6 28.8,25 L28.8,20 Q20,14 11.2,20Z" fill="#0006"/>`];
+  case'wizard':return['',`<path d="M9,17.6 Q20,13 31,17.6 Q20,15.8 9,17.6Z" fill="${c}" ${SW}/><path d="M12,16.4 L21,1.6 Q23,1.4 23.4,3 L28,16.4 Q20,14.2 12,16.4Z" fill="${c}" ${SW}/><path d="M12.6,15.4 Q20,13.4 27.6,15.4" stroke="${c2}" stroke-width="1.3" fill="none"/>`];
+  case'witch':return['',`<path d="M6,17.6 Q20,12.4 34,17.6 Q20,16.4 6,17.6Z" fill="${c}" ${SW}/><path d="M12.6,16 Q15,8 17,4 Q20,0.6 25.4,3.4 Q22,4 21.6,7 L27.4,16 Q20,14 12.6,16Z" fill="${c}" ${SW}/><path d="M13,15 Q20,13 27,15" stroke="${c2}" stroke-width="1.2" fill="none"/>`];
+  case'crown':return['',`<path d="M11.6,15.6 L11,7.6 L14.6,11.4 L17.2,5.6 L20,10.6 L22.8,5.6 L25.4,11.4 L29,7.6 L28.4,15.6 Q20,13.8 11.6,15.6Z" fill="${c2}" ${SW}/><circle cx="20" cy="13" r="1.2" fill="${c}" stroke="${O}" stroke-width=".4"/><circle cx="15" cy="13.4" r=".8" fill="${c}"/><circle cx="25" cy="13.4" r=".8" fill="${c}"/>`];
+  case'icecrown':return['',`<path d="M11.4,16 L10.4,9 L13.6,12.4 L15.4,4.6 L18,11 L20,2.6 L22,11 L24.6,4.6 L26.4,12.4 L29.6,9 L28.6,16 Q20,14 11.4,16Z" fill="${c2}" stroke="#e1f5fe" stroke-width=".7"/><path d="M20,4.6 L20,12 M15.6,7 L16.8,12.4 M24.4,7 L23.2,12.4" stroke="#fff" stroke-width=".5" opacity=".8"/>`];
+  case'tiara':return['',`<path d="M12.4,15.8 Q20,11.6 27.6,15.8" fill="none" stroke="${c2}" stroke-width="1.4"/><path d="M20,9.4 L21.4,12.6 L20,14 L18.6,12.6Z" fill="${c}" stroke="${O}" stroke-width=".4"/>`];
+  case'startiara':return['',`<path d="M12.4,15.8 Q20,11.6 27.6,15.8" fill="none" stroke="${c2}" stroke-width="1.4"/><path d="M20,7.4 L21.3,10.6 L24.6,10.7 L22,12.7 L22.9,15.9 L20,14 L17.1,15.9 L18,12.7 L15.4,10.7 L18.7,10.6Z" fill="${c2}" stroke="${O}" stroke-width=".45"/>`];
+  case'circlet':return['',`<path d="M11.6,17 Q20,13.6 28.4,17" fill="none" stroke="${c2}" stroke-width="1.2"/><circle cx="20" cy="15" r="1.3" fill="${c}" stroke="${c2}" stroke-width=".6"/>`];
+  case'horns':return['',`<path d="M13.4,13.6 Q9,10 9.6,3.6 Q12,8.6 15.6,11.4Z" fill="${c2}" ${SW}/><path d="M26.6,13.6 Q31,10 30.4,3.6 Q28,8.6 24.4,11.4Z" fill="${c2}" ${SW}/>`];
+  case'viking':return['',`<path d="M11,18 Q10.6,9.6 20,9 Q29.4,9.6 29,18Z" fill="#90a4ae" ${SW}/><path d="M11,17.4 H29" stroke="#546e7a" stroke-width="1.6"/><path d="M19.2,9 V17 M20.8,9 V17" stroke="#546e7a" stroke-width=".6"/><path d="M11.4,14 Q6,12 5.6,5 Q8,10 12,11Z M28.6,14 Q34,12 34.4,5 Q32,10 28,11Z" fill="${c2}" ${SW}/>`];
+  case'winged':return['',`<path d="M11,18 Q10.6,9.6 20,9 Q29.4,9.6 29,18Z" fill="#cfd8dc" ${SW}/><path d="M11,17.4 H29" stroke="#78909c" stroke-width="1.5"/><path d="M11.4,14.6 Q5,13 4.4,6.6 Q7,9 7.6,8 Q8.4,10.6 9.4,10 Q10,12.4 11.6,12Z M28.6,14.6 Q35,13 35.6,6.6 Q33,9 32.4,8 Q31.6,10.6 30.6,10 Q30,12.4 28.4,12Z" fill="#fff" ${SW}/><path d="M20,9 L20,13" stroke="${c2}" stroke-width="1.6"/>`];
+  case'nasal':return['',`<path d="M10.8,19.4 Q10.4,8.8 20,8.4 Q29.6,8.8 29.2,19.4Z" fill="#b0bec5" ${SW}/><path d="M10.8,18.8 H29.2" stroke="${c}" stroke-width="1.8"/><path d="M19,18.6 H21 L20.6,24.4 H19.4Z" fill="#b0bec5" ${SW}/><path d="M20,8.4 V14" stroke="#78909c" stroke-width=".8"/>`];
+  case'knight':return['',`<path d="M10.8,33 Q9.6,8.8 20,8.4 Q30.4,8.8 29.2,33 Q20,35.4 10.8,33Z" fill="#b0bec5" ${SW}/><path d="M12.4,20.6 H27.6 V23 H12.4Z" fill="#1c1c22"/><path d="M20,8.4 V20 M14,26 H26 M14.6,28.6 H25.4" stroke="#78909c" stroke-width=".8"/><path d="M20,8.6 Q22,2 27,1.6 Q25,5 26,9.4 Q23,8 20,8.6Z" fill="${c}" ${SW}/>`];
+  case'tricorn':return['',`<path d="M6,16 Q12,6 20,8.4 Q28,6 34,16 Q27,12.6 20,15.4 Q13,12.6 6,16Z" fill="#1c1c1c" ${SW}/><path d="M7.4,14.6 Q13,9 20,10.6 Q27,9 32.6,14.6" fill="none" stroke="${c2}" stroke-width=".8"/><circle cx="20" cy="11.8" r="1.6" fill="#fff"/><path d="M19.3,11.4 h.4 M20.3,11.4 h.4 M19.4,12.6 H20.6" stroke="#000" stroke-width=".4"/>`];
+  case'bandana':return['',`<path d="M11.2,19 Q10.8,11 20,10.6 Q29.2,11 28.8,19 Q20,15.4 11.2,19Z" fill="${c}" ${SW}/><path d="M28.4,15.6 L33,17.6 L30.6,19.8 Z" fill="${c}" ${SW}/>`];
+  case'headband':return['',`<path d="M11.4,17.6 Q20,14.6 28.6,17.6 L28.6,19.4 Q20,16.4 11.4,19.4Z" fill="${c}" ${SW}/><path d="M28.4,18 Q32,19 32.6,22.6 Q30.6,20.4 28.6,19.6Z" fill="${c}" ${SW}/>`];
+  case'straw':return['',`<path d="M3,17.2 Q20,9.4 37,17.2 Q20,14.4 3,17.2Z" fill="${c}" ${SW}/><path d="M13,15 Q14,8 20,7.6 Q26,8 27,15 Q20,13 13,15Z" fill="${c}" ${SW}/><path d="M13.2,13.6 Q20,11.8 26.8,13.6" stroke="${c2}" stroke-width="1" fill="none"/>`];
+  case'wide':return['',`<path d="M4,17.6 Q20,11.6 36,17.6 Q20,15.6 4,17.6Z" fill="${c}" ${SW}/><path d="M12.6,16 Q13,8.4 20,8 Q27,8.4 27.4,16 Q20,13.8 12.6,16Z" fill="${c}" ${SW}/><path d="M12.8,14.4 Q20,12.4 27.2,14.4" stroke="${c2}" stroke-width="1.1" fill="none"/><path d="M26,13 L31,6 L29,13Z" fill="${c2}" ${SW}/>`];
+  case'cap':return['',`<path d="M11.4,17 Q11,9.6 20,9.2 Q29,9.6 28.6,17Z" fill="${c}" ${SW}/><path d="M11,16.6 Q20,14.6 29,16.6" stroke="${O}" stroke-width=".6" fill="none"/>`];
+  case'foxears':return[`<path d="M11.4,15 L9,3.6 L17,10.4Z M28.6,15 L31,3.6 L23,10.4Z" fill="${c}" ${SW}/><path d="M11.6,12.6 L10.4,6.4 L15,10.4Z M28.4,12.6 L29.6,6.4 L25,10.4Z" fill="#ffcdd2"/>`,''];
+  case'leaves':return['',`<path d="M10.6,17 Q8,12 11,9 Q12.6,13 14,14 Q13,8.6 17,6.4 Q17.4,11 18.6,12.6 Q19,6.4 23,6 Q21.6,10.6 22,12.4 Q25,8 28.6,9 Q26,12.6 25.4,14 Q30,12 31,15.6 Q27,16 29.4,18 Q20,13.6 10.6,17Z" fill="${c}" ${SW}/><circle cx="15" cy="12" r=".9" fill="#ef5350"/><circle cx="25.6" cy="11" r=".9" fill="#ffeb3b"/>`];
+  case'nemes':return[`<path d="M10,17 Q7.6,28 8,35 L13,35 Q12,27 13,21Z M30,17 Q32.4,28 32,35 L27,35 Q28,27 27,21Z" fill="${c2}" ${SW}/><path d="M9,24 H12.4 M9,28 H12.4 M9,32 H12.6 M27.6,24 H31 M27.6,28 H31 M27.4,32 H31" stroke="#1565c0" stroke-width="1.2"/>`,`<path d="M10.4,18.6 Q10,8.6 20,8 Q30,8.6 29.6,18.6 Q20,15.4 10.4,18.6Z" fill="${c2}" ${SW}/><path d="M11.4,13.4 Q20,10 28.6,13.4 M10.8,16 Q20,12.6 29.2,16" stroke="#1565c0" stroke-width="1.2" fill="none"/><path d="M20,9 Q21.6,10.4 20,12.4 Q18.4,10.4 20,9Z" fill="#e53935" ${SW}/>`];
+  case'feathers':return['',`<path d="M12,16.6 Q20,13.4 28,16.6 L28,18.4 Q20,15.4 12,18.4Z" fill="${c2}" ${SW}/><path d="M14.4,15.4 L11.6,4.4 L16.2,14.6Z M18.4,14.6 L18,2 L20.6,14.2Z M22.2,14.4 L25,2.6 L23.8,14.8Z M25.8,15.2 L30.4,5.4 L27,16Z" fill="${c}" ${SW}/>`];
+  case'goggles':return['',`<path d="M11.2,16.6 Q20,13.6 28.8,16.6" stroke="#3e2723" stroke-width="1.6" fill="none"/><circle cx="16.2" cy="15.6" r="2.6" fill="${c2}" ${SW}/><circle cx="23.8" cy="15.6" r="2.6" fill="${c2}" ${SW}/><circle cx="15.6" cy="15" r=".8" fill="#fff9"/><circle cx="23.2" cy="15" r=".8" fill="#fff9"/>`];
+  case'bow':return['',`<path d="M20,10.6 L15,7.6 L15,13.6Z M20,10.6 L25,7.6 L25,13.6Z" fill="${c}" ${SW}/><circle cx="20" cy="10.6" r="1.3" fill="${c}" ${SW}/>`];
+  case'hairpins':return['',`<path d="M16,7 L23,13.4 M24,7 L17,13.4" stroke="#cfd8dc" stroke-width="1" stroke-linecap="round"/><circle cx="16" cy="7" r=".9" fill="${c2}"/><circle cx="24" cy="7" r=".9" fill="${c2}"/>`];
+  case'dwarf':return['',`<path d="M10.8,19 Q10.4,8.4 20,8 Q29.6,8.4 29.2,19Z" fill="#78909c" ${SW}/><path d="M10.8,18.4 H29.2" stroke="${c}" stroke-width="2"/><circle cx="13" cy="18.4" r=".6" fill="${c2}"/><circle cx="27" cy="18.4" r=".6" fill="${c2}"/><path d="M20,8 V17" stroke="#546e7a" stroke-width="1.2"/>`];
+  case'topper':return['',`<path d="M8,17 Q20,13.6 32,17 Q20,15.8 8,17Z" fill="#212121" ${SW}/><path d="M13.6,15.6 L14.4,5 Q20,3.8 25.6,5 L26.4,15.6 Q20,14.4 13.6,15.6Z" fill="#212121" ${SW}/><path d="M14.2,13 Q20,12 25.8,13" stroke="${c}" stroke-width="1.4" fill="none"/>`];
+  default:return['','']}};
+const extra=(t,c)=>{switch(t){
+  case'eyepatch':return`<path d="M11.6,17.4 L28.6,23.6" stroke="#111" stroke-width=".7"/><ellipse cx="23.4" cy="21.8" rx="2.4" ry="2.1" fill="#111"/>`;
+  case'scar':return`<path d="M22,16.4 L25.4,25.4" stroke="#8e2424" stroke-width=".9" stroke-linecap="round"/><path d="M22.6,18.6 L24.2,18 M23.4,21 L25,20.4 M24.2,23.4 L25.6,22.8" stroke="#8e2424" stroke-width=".5"/>`;
+  case'paint':return`<path d="M13,23.6 L17.6,24.2 M13.4,25.4 L17.2,25.6 M27,23.6 L22.4,24.2 M26.6,25.4 L22.8,25.6" stroke="${c}" stroke-width=".9" stroke-linecap="round"/>`;
+  case'stripe':return`<path d="M14.4,19.4 L17.4,25.4 M25.6,19.4 L22.6,25.4" stroke="${c}" stroke-width="1.1" stroke-linecap="round"/>`;
+  case'whiskers':return`<path d="M12.4,25 L16.4,25.6 M12.6,27 L16.4,26.6 M27.6,25 L23.6,25.6 M27.4,27 L23.6,26.6" stroke="${O}" stroke-width=".45"/><path d="M19.2,25 L20.8,25 L20,26Z" fill="#3e2723"/>`;
+  case'spidereyes':return`<circle cx="17.6" cy="17.4" r=".8" fill="${c}"/><circle cx="22.4" cy="17.4" r=".8" fill="${c}"/><circle cx="15.2" cy="18.6" r=".6" fill="${c}"/><circle cx="24.8" cy="18.6" r=".6" fill="${c}"/>`;
+  case'cracks':return`<path d="M14,15 L16,18 L14.6,20 M26,25 L24,27 L25,29.4 M22,13.6 L23.4,16" stroke="${c}" stroke-width=".7" fill="none"/>`;
+  case'mask':return`<path d="M11.6,23.4 Q20,21 28.4,23.4 Q28,30 23.6,31.6 Q20,33 16.4,31.6 Q12,30 11.6,23.4Z" fill="${c}" ${SW}/><path d="M14,25.4 Q20,24 26,25.4" stroke="#0005" stroke-width=".6" fill="none"/>`;
+  case'ninja':return`<path d="M11,22.8 Q20,21.4 29,22.8 Q28.6,31 23.6,32 Q20,33.4 16.4,32 Q11.4,31 11,22.8Z M11,19.6 Q10.6,10.6 20,10.2 Q29.4,10.6 29,19.6 Q20,18 11,19.6Z" fill="${c}" ${SW}/><path d="M28.6,15 L33.4,13.6 L32,17.4Z" fill="${c}" ${SW}/>`;
+  case'domino':return`<path d="M13.4,20 Q16.6,18.4 20,20.6 Q23.4,18.4 26.6,20 Q27.4,23.6 24.6,23.8 Q22,24 20,22.4 Q18,24 15.4,23.8 Q12.6,23.6 13.4,20Z" fill="${c}" stroke="${O}" stroke-width=".5"/>`;
+  case'gasmask':return`<path d="M12,23 Q12,18.6 15,18.4 H25 Q28,18.6 28,23 Q28,28 24,29.6 L22.4,33 H17.6 L16,29.6 Q12,28 12,23Z" fill="#37474f" ${SW}/><circle cx="16.4" cy="22" r="2.4" fill="${c}" stroke="#263238" stroke-width=".8"/><circle cx="23.6" cy="22" r="2.4" fill="${c}" stroke="#263238" stroke-width=".8"/><rect x="17.6" y="28.6" width="4.8" height="4" rx="1" fill="#546e7a" ${SW}/><path d="M18,30 H22 M18,31.4 H22" stroke="#263238" stroke-width=".4"/>`;
+  case'monocle':return`<circle cx="23.4" cy="21.8" r="2.6" fill="none" stroke="${c||'#ffd54f'}" stroke-width=".7"/><path d="M25.8,23 Q27,27 26,30" stroke="${c||'#ffd54f'}" stroke-width=".4" fill="none"/>`;
+  case'blush':return`<ellipse cx="14.6" cy="25" rx="1.4" ry=".8" fill="#ff8a80" opacity=".7"/><ellipse cx="25.4" cy="25" rx="1.4" ry=".8" fill="#ff8a80" opacity=".7"/>`;
+  case'collar':return`<path d="M9,36 L12,27 L15,32 L20,34 L25,32 L28,27 L31,36Z" fill="${c}" ${SW}/>`;
+  case'skull':return`<path d="M15.2,26.6 V29.4 M17.6,27.2 V30 M20,27.4 V30.2 M22.4,27.2 V30 M24.8,26.6 V29.4" stroke="#0007" stroke-width=".6"/><path d="M19.2,24.6 L20,22.8 L20.8,24.6Z" fill="#05030a"/>`;
+  case'mark':return`<path d="M20,15 L21,17 L20,19 L19,17Z" fill="${c}"/>`;
+  case'tears':return`<path d="M15.6,23.6 Q15,26 15.8,27.4 M24.4,23.6 Q25,26 24.2,27.4" stroke="${c}" stroke-width=".8" fill="none"/>`;
+  default:return''}};
+const dragon=(c,ec)=>`<path d="M12,14 Q8,7 9,2.6 Q12,8 15.4,10.6Z M28,14 Q32,7 31,2.6 Q28,8 24.6,10.6Z" fill="#cfd8dc" ${SW}/><path d="M10.6,22 Q10,11 20,10.4 Q30,11 29.4,22 Q29,27 26,29 L26,33.6 Q20,37 14,33.6 L14,29 Q11,27 10.6,22Z" fill="${c}" ${SW}/><path d="M13.6,29 Q20,32.6 26.4,29 L25.8,34 Q20,37.4 14.2,34Z" fill="${lt(c,.75)}" ${SW}/><path d="M17.6,31.4 L18.2,33 M22.4,31.4 L21.8,33" stroke="${O}" stroke-width=".6"/><circle cx="17.6" cy="34.4" r=".5" fill="${O}"/><circle cx="22.4" cy="34.4" r=".5" fill="${O}"/><path d="M13.4,19.6 L18,22 L13.8,23.4Z M26.6,19.6 L22,22 L26.2,23.4Z" fill="${ec}" stroke="${O}" stroke-width=".5"/><path d="M14,17.4 L18.6,20 M26,17.4 L21.4,20" stroke="${O}" stroke-width="1.1"/><path d="M16,13 L17,15 M20,12 V14.6 M24,13 L23,15" stroke="${lt(c,.5)}" stroke-width=".7"/><circle cx="15.6" cy="21.8" r=".9" fill="#fff"/><circle cx="24.4" cy="21.8" r=".9" fill="#fff"/>`;
+return p=>{if(p.dragon)return dragon(p.sk,p.ec);
+  const[hb,hf]=hat(p.hat,p.hc||'#555',p.hc2);
+  return hb+hairB(p.hair,p.hr||'#3e2723')+head(p.sk)+(p.hidef?'':eyes(p.eyes,p.ec)+brows(p.br,p.brc||(p.hr&&p.hair!=='none'?dk(p.hr,.7):null))+mouth(p.m,p.mc))+(p.x?p.x.map(x=>extra(x,p.xc)).join(''):'')+beard(p.beard,p.bc||p.hr)+hairF(p.hair,p.hr||'#3e2723')+hf+(p.x2?p.x2.map(x=>extra(x,p.xc2||p.xc)).join(''):'')};
+})();
+const SKIN=['#ffdbb4','#f1c27d','#e0ac69','#c68642','#8d5524'];
+const PCFG={
+ demon:{sk:'#c62828',eyes:'glow',ec:'#ffeb3b',br:'angry',brc:'#3b0000',m:'fangs',hat:'horns',hc2:'#efe6d6',x:['cracks'],xc:'#7f0000'},
+ mag:{sk:SKIN[0],hat:'deephood',hc:'#311b92',eyes:'glow',ec:'#e040fb',br:'none',m:'line',x2:['mark'],xc2:'#e040fb'},
+ czas:{sk:SKIN[1],eyes:'normal',ec:'#5d4037',br:'up',brc:'#eeeeee',m:'smile',hair:'none',beard:'long',bc:'#f5f5f5',hat:'wizard',hc:'#a0710f',hc2:'#fff3c4',x:['monocle']},
+ ninja:{sk:SKIN[2],eyes:'narrow',ec:'#263238',br:'angry',brc:'#111',m:'none',x2:['ninja'],xc2:'#37474f'},
+ grom:{sk:SKIN[0],eyes:'glow',ec:'#40c4ff',br:'angry',brc:'#c9a227',m:'line',hair:'long',hr:'#e0b84a',beard:'full',bc:'#d4a937',hat:'winged',hc2:'#29b6f6'},
+ tytan:{sk:'#9e9e9e',eyes:'glow',ec:'#ffb300',br:'angry',brc:'#424242',m:'frown',x:['cracks'],xc:'#424242',beard:'stubble',bc:'#424242'},
+ alch:{sk:SKIN[1],eyes:'normal',ec:'#2e7d32',br:'up',m:'smirk',hair:'wild',hr:'#6d4c41',beard:'mustache',bc:'#5d4037',hat:'goggles',hc2:'#69f0ae'},
+ smok:{sk:SKIN[2],eyes:'normal',ec:'#e65100',br:'angry',m:'grin',hair:'spiky',hr:'#d84315',hat:'headband',hc:'#ff6d00',x:['scar']},
+ kaplan:{sk:SKIN[0],eyes:'closed',br:'calm',brc:'#8d6e63',m:'smile',hat:'hood',hc:'#ede7f6',hair:'long',hr:'#d7ccc8',x2:['tiara'],hc2:'#ffd54f'},
+ wiatr:{sk:SKIN[2],eyes:'closed',br:'calm',m:'line',hair:'topknot',hr:'#212121',hat:'headband',hc:'#26a69a',beard:'goatee',bc:'#212121'},
+ lod:{sk:'#d6ecff',eyes:'glow',ec:'#4fc3f7',br:'calm',brc:'#90caf9',m:'lips',mc:'#4fc3f7',hair:'flow',hr:'#f5fbff',hat:'icecrown',hc2:'#b3e5fc'},
+ wamp:{sk:'#eceff1',eyes:'glow',ec:'#ff1744',br:'angry',brc:'#111',m:'fangs',hair:'widow',hr:'#1a1a1a',x:['collar'],xc:'#4a0018'},
+ lucz:{sk:SKIN[1],eyes:'narrow',ec:'#33691e',br:'calm',m:'smirk',hat:'hood',hc:'#33691e',hair:'none',beard:'goatee',bc:'#6d4c41'},
+ tele:{sk:SKIN[0],eyes:'glow',ec:'#18ffff',br:'calm',brc:'#cfd8dc',m:'line',hat:'hood',hc:'#006064',beard:'goatee',bc:'#cfd8dc',x2:['mark'],xc2:'#18ffff'},
+ kowal:{sk:SKIN[2],eyes:'normal',br:'angry',m:'line',beard:'full',bc:'#5d4037',hat:'bandana',hc:'#546e7a'},
+ hak:{sk:SKIN[1],eyes:'narrow',ec:'#880e4f',br:'angry',m:'smirk',hat:'wide',hc:'#4a148c',hc2:'#ad1457',x:['scar'],beard:'stubble',bc:'#3e2723'},
+ chor:{sk:'#cfd8dc',eyes:'hollow',ec:'#536dfe',br:'sad',brc:'#78909c',m:'open',hair:'wild',hr:'#eceff1',x:['tears'],xc:'#536dfe'},
+ szarza:{sk:SKIN[1],hat:'knight',hc:'#c0ca33',hidef:true},
+ grzyb:{sk:SKIN[0],eyes:'big',ec:'#4e342e',br:'up',m:'smile',hair:'short',hr:'#a1887f',hat:'cap',hc:'#f57f17',x:['blush']},
+ mur:{sk:SKIN[1],eyes:'normal',br:'angry',m:'line',beard:'full',bc:'#8d6e63',hat:'nasal',hc:'#0d47a1'},
+ egz:{sk:SKIN[1],eyes:'narrow',ec:'#b71c1c',br:'angry',brc:'#111',m:'none',hat:'deephood',hc:'#3e2723',x2:['mask'],xc2:'#212121'},
+ ostrz:{sk:SKIN[0],eyes:'normal',ec:'#1565c0',br:'up',m:'grin',hair:'ponytail',hr:'#e53935',hat:'goggles',hc2:'#ffab40',x:['blush']},
+ kruk:{sk:'#e8e0f0',eyes:'glow',ec:'#b388ff',br:'angry',brc:'#311b92',m:'smirk',mc:'#4a148c',hair:'long',hr:'#4a148c',hat:'witch',hc:'#1b1b2f',hc2:'#7c4dff'},
+ zlodz:{sk:SKIN[1],eyes:'glow',ec:'#18ffff',br:'none',m:'smirk',hat:'hood',hc:'#00838f',x2:['domino'],xc2:'#102027'},
+ gwiazda:{sk:SKIN[0],eyes:'big',ec:'#ad1457',br:'calm',m:'smile',hair:'long',hr:'#f48fb1',hat:'startiara',hc2:'#fff176',x:['blush']},
+ mk:{sk:'#ffe0f0',eyes:'big',ec:'#c2185b',br:'up',brc:'#c2185b',m:'grin',hat:'crown',hc:'#ff1f8f',hc2:'#ffd54f',x:['blush']},
+ lux:{sk:SKIN[0],eyes:'big',ec:'#1e88e5',br:'calm',brc:'#c9a227',m:'smile',hair:'long',hr:'#ffe082',hat:'circlet',hc:'#40c4ff',hc2:'#ffd54f'},
+ snaj:{sk:SKIN[2],eyes:'narrow',ec:'#3e2723',br:'calm',m:'line',hair:'braid',hr:'#4e342e',hat:'hood',hc:'#5d4037',x:['eyepatch']},
+ janna:{sk:SKIN[0],eyes:'closed',br:'calm',brc:'#4fc3f7',m:'smile',hair:'flow',hr:'#b3e5fc',hat:'tiara',hc:'#4fc3f7',hc2:'#ffffff'},
+ heim:{sk:SKIN[1],eyes:'big',ec:'#1565c0',br:'up',brc:'#eeeeee',m:'grin',hair:'wild',hr:'#f5f5f5',beard:'mustache',bc:'#f5f5f5',hat:'goggles',hc2:'#ffca28'},
+ wir:{sk:SKIN[1],eyes:'glow',ec:'#8c9eff',br:'calm',brc:'#283593',m:'lips',mc:'#5c6bc0',hair:'bun',hr:'#3949ab',hat:'circlet',hc:'#8c9eff',hc2:'#c5cae9'},
+ zjawa:{sk:'#b2ebf2',eyes:'hollow',ec:'#18ffff',br:'none',m:'open',hair:'wild',hr:'#e0f7fa',x:['tears'],xc:'#18ffff'},
+ ashe:{sk:SKIN[0],eyes:'normal',ec:'#0277bd',br:'calm',brc:'#90a4ae',m:'line',hair:'braid',hr:'#eceff1',hat:'hood',hc:'#4fc3f7'},
+ annie:{sk:SKIN[0],eyes:'big',ec:'#4e342e',br:'angry',brc:'#bf360c',m:'grin',hair:'pigtails',hr:'#ff5722',hat:'bow',hc:'#e91e63',x:['blush']},
+ berserk:{sk:SKIN[1],eyes:'glow',ec:'#ff1744',br:'angry',brc:'#7f1d1d',m:'roar',beard:'braided',bc:'#c62828',hat:'viking',hc2:'#efe6d6',x:['paint'],xc:'#1565c0'},
+ smokg:{dragon:1,sk:'#283593',ec:'#ffeb3b'},
+ pirat:{sk:SKIN[2],eyes:'narrow',ec:'#3e2723',br:'angry',m:'grin',beard:'full',bc:'#1a1a1a',hat:'tricorn',hc2:'#ffd54f',x:['eyepatch']},
+ burza:{sk:SKIN[3],eyes:'glow',ec:'#b388ff',br:'angry',m:'line',hair:'long',hr:'#212121',hat:'feathers',hc:'#7c4dff',hc2:'#ffd54f',x:['stripe'],xc:'#ede7f6'},
+ pajak:{sk:'#6a4a8a',eyes:'glow',ec:'#ff1744',br:'angry',brc:'#1a0033',m:'lips',mc:'#1a0033',hair:'long',hr:'#120018',x:['spidereyes'],xc:'#ff1744',hat:'tiara',hc:'#ff1744',hc2:'#9e9e9e'},
+ korzen:{sk:'#8d6e63',eyes:'glow',ec:'#76ff03',br:'angry',brc:'#3e2723',m:'line',beard:'long',bc:'#558b2f',hat:'leaves',hc:'#2e7d32',x:['cracks'],xc:'#4e342e'},
+ chemik:{sk:SKIN[1],hidef:true,hair:'wild',hr:'#8bc34a',x2:['gasmask'],xc2:'#c6ff00'},
+ zniwiarz:{sk:'#e0e0e0',eyes:'hollow',ec:'#b388ff',br:'none',m:'none',hat:'deephood',hc:'#1a0e40',x:['skull']},
+ lisica:{sk:SKIN[0],eyes:'narrow',ec:'#f9a825',br:'calm',m:'smirk',mc:'#c2185b',hair:'long',hr:'#f8bbd0',hat:'foxears',hc:'#f8bbd0',x:['whiskers']},
+ cesarz:{sk:SKIN[3],eyes:'narrow',ec:'#ffca28',br:'angry',brc:'#1a1a1a',m:'line',beard:'braided',bc:'#1a1a1a',hat:'nemes',hc2:'#ffca28'},
+ ostrza:{sk:SKIN[0],eyes:'narrow',ec:'#880e4f',br:'angry',brc:'#111',m:'lips',mc:'#d81b60',hair:'bun',hr:'#111',hat:'hairpins',hc2:'#ff4081'},
+ kowalg:{sk:SKIN[2],eyes:'normal',br:'angry',brc:'#bf360c',m:'none',beard:'braided',bc:'#e64a19',hat:'dwarf',hc:'#bf360c',hc2:'#ffd54f'},
+ wedr:{sk:SKIN[2],eyes:'narrow',ec:'#37474f',br:'angry',m:'line',beard:'stubble',bc:'#263238',hat:'straw',hc:'#c8a165',hc2:'#6d4c41',x:['scar']},
+};
+for(const[k,c]of Object.entries(PCFG))if(HEROES[k]){HEROES[k].ic=HEROES[k].i;HEROES[k].i=S(PORT(c))}
+
 const isH=q=>q&&HEROES[q.t];
 const pol=n=>n===1?'pola':'pól';
 let BUSH=new Map();
